@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:android_calculator_flutter/core/extensions/string_extensions.dart';
+
 import 'validate_expression_use_case.dart';
 import '../entities/validation_result.dart';
 import '../entities/evaluation_result.dart';
@@ -91,9 +93,7 @@ class EvaluateExpressionUseCase {
     
     try {
       // Replace display operators with calculation operators
-      String normalizedExpression = expression
-          .replaceAll('×', '*')
-          .replaceAll('÷', '/');
+      String normalizedExpression = expression.normalizedForCalculation;
       
       // Additional edge case handling
       final edgeCaseResult = _handleEdgeCases(normalizedExpression);
@@ -237,22 +237,6 @@ class EvaluateExpressionUseCase {
     return EvaluationDivisionByZero(isPositive: !result.isNegative);
   }
   
-  /// Checks if parentheses in the expression are balanced.
-  bool _areParenthesesBalanced(String expression) {
-    int count = 0;
-    for (var char in expression.split('')) {
-      if (char == '(') {
-        count++;
-      } else if (char == ')') {
-        count--;
-        if (count < 0) {
-          return false; // More closing than opening
-        }
-      }
-    }
-    return count == 0;
-  }
-  
   /// Evaluates a mathematical expression string.
   /// 
   /// Supports: +, -, *, /, ^ operators with proper PEMDAS/BODMAS precedence
@@ -273,7 +257,7 @@ class EvaluateExpressionUseCase {
     }
     
     // Validate parentheses balance (extra safety check)
-    if (!_areParenthesesBalanced(expression)) {
+    if (!expression.hasBalancedParentheses) {
       throw const FormatException('Unbalanced parentheses');
     }
     
@@ -332,7 +316,7 @@ class EvaluateExpressionUseCase {
       // e.g., 5*(-3) should work correctly
       if (result < 0) {
         // If there's an operator before the opening parenthesis, we need to handle the negative
-        if (openIndex > 0 && _isOperator(expression[openIndex - 1])) {
+        if (openIndex > 0 && expression[openIndex - 1].isCalculationOperator) {
           // The negative will be handled by the tokenizer
           resultStr = result.toString();
         }
@@ -350,15 +334,17 @@ class EvaluateExpressionUseCase {
   List<String> _tokenize(String expression) {
     final tokens = <String>[];
     var currentNumber = '';
-    
+
     for (var i = 0; i < expression.length; i++) {
       final char = expression[i];
-      
-      if (_isDigitOrDecimal(char)) {
+
+      if (char.isDigitOrDecimal) {
         currentNumber += char;
-      } else if (_isOperator(char)) {
+      } else if (char.isCalculationOperator) {
         // Handle negative numbers at start or after operator
-        if (char == '-' && (currentNumber.isEmpty && (tokens.isEmpty || _isOperator(tokens.last)))) {
+        if (char == '-' &&
+            (currentNumber.isEmpty &&
+                (tokens.isEmpty || tokens.last.isCalculationOperator))) {
           currentNumber += char;
         } else {
           if (currentNumber.isNotEmpty) {
@@ -369,20 +355,12 @@ class EvaluateExpressionUseCase {
         }
       }
     }
-    
+
     if (currentNumber.isNotEmpty) {
       tokens.add(currentNumber);
     }
-    
+
     return tokens;
-  }
-  
-  bool _isDigitOrDecimal(String char) {
-    return RegExp(r'[0-9.]').hasMatch(char);
-  }
-  
-  bool _isOperator(String char) {
-    return ['+', '-', '*', '/', '^'].contains(char);
   }
   
   /// Evaluates tokens with proper PEMDAS/BODMAS operator precedence.
