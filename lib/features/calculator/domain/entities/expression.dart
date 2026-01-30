@@ -1,42 +1,52 @@
+import 'package:android_calculator_flutter/core/extensions/string_extensions.dart';
+
 /// Represents a mathematical expression with cursor support.
-/// 
+///
 /// This entity encapsulates the expression string and provides
 /// methods for manipulating the expression, including inserting
 /// characters at the cursor position.
 class Expression {
   /// The current expression string.
   final String value;
-  
+
   /// The current cursor position within the expression.
   /// Defaults to the end of the expression.
   final int cursorPosition;
-  
+
   /// List of valid operator characters supported by the calculator.
   /// Includes: +, -, *, /, × (multiplication), ÷ (division), ^ (power)
+  ///
+  /// Note: This delegates to [StringCharacterExtension.displayOperators].
   static const List<String> validOperators = ['+', '-', '*', '/', '×', '÷', '^'];
-  
+
   /// Creates a new Expression with the given value and cursor position.
-  /// 
+  ///
   /// If [cursorPosition] is not provided, it defaults to the end of the expression.
   Expression(this.value, [int? cursorPosition])
       : cursorPosition = cursorPosition ?? value.length;
-  
+
   /// Creates an empty expression.
   factory Expression.empty() => Expression('', 0);
-  
+
   /// Checks if the given character is a valid operator.
+  ///
+  /// Delegates to [StringCharacterExtension.isOperator] for implementation.
   static bool isOperator(String char) {
-    return validOperators.contains(char);
+    return char.isOperator;
   }
-  
+
   /// Checks if the given character is a digit (0-9).
+  ///
+  /// Delegates to [StringCharacterExtension.isDigit] for implementation.
   static bool isDigit(String char) {
-    return char.length == 1 && char.codeUnitAt(0) >= 48 && char.codeUnitAt(0) <= 57;
+    return char.isDigit;
   }
-  
+
   /// Checks if the given character is part of a number (digit or decimal point).
+  ///
+  /// Delegates to [StringCharacterExtension.isNumberChar] for implementation.
   static bool isNumberChar(String char) {
-    return isDigit(char) || char == '.';
+    return char.isNumberChar;
   }
   
   /// Returns the character before the cursor position, or null if at the start.
